@@ -26,9 +26,21 @@ export default function GroupChat() {
 
   // Initialize Socket.io
   useEffect(() => {
-    const socket = io(); // Connects to same host by default
+    console.log("Initializing socket connection...");
+    const socket = io({
+      transports: ["websocket", "polling"], // Prefer websocket
+    });
+
+    socket.on("connect", () => {
+      console.log("Socket connected! ID:", socket.id);
+    });
+
+    socket.on("connect_error", (err) => {
+      console.error("Socket connection error:", err);
+    });
 
     socket.on("new-message", (data: ChatMessage) => {
+      console.log("Received new message via socket:", data);
       setMessages((prev) => {
         if (prev.find((m) => m.id === data.id)) return prev;
         return [...prev, data];
@@ -36,6 +48,7 @@ export default function GroupChat() {
     });
 
     return () => {
+      console.log("Disconnecting socket...");
       socket.disconnect();
     };
   }, []);

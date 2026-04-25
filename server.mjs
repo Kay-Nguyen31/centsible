@@ -17,6 +17,9 @@ global.io = io;
 
 io.on("connection", (socket) => {
   console.log("A user connected:", socket.id);
+  socket.on("disconnect", () => {
+    console.log("User disconnected:", socket.id);
+  });
 });
 
 // Handle static files from the build
@@ -25,6 +28,13 @@ app.use(express.static("build/client"));
 // Handle all other requests with React Router
 app.all(
   "*all",
+  (req, res, next) => {
+    // Skip /socket.io requests to let socket.io server handle them
+    if (req.url.startsWith("/socket.io")) {
+      return;
+    }
+    next();
+  },
   createRequestHandler({
     build: await import("./build/server/index.js"),
   })
