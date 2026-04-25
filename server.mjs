@@ -24,7 +24,7 @@ app.use(express.static("build/client"));
 
 // Handle all other requests with React Router
 app.all(
-  "*",
+  "*all",
   createRequestHandler({
     build: await import("./build/server/index.js"),
   })
