@@ -1,0 +1,25 @@
+import { type RouteConfig, index, route } from "@react-router/dev/routes";
+
+export default [
+  index("routes/home.tsx"),
+  route("transactions", "routes/transactions.tsx"),
+  route("categories", "routes/categories.tsx"),
+  route("budget", "routes/budget.tsx"),
+  route("chat", "routes/chat.tsx"),
+  route("group-chat", "routes/group-chat.tsx"),
+  route("login", "routes/login.tsx"),
+  route("signup", "routes/signup.tsx"),
+  route("settings", "routes/settings.tsx"),
+  route("admin", "routes/admin.tsx"),
+  route("api/chat", "routes/api/chat.ts"),
+  route("api/group-chat", "routes/api/group-chat.ts"),
+  route("api/auth", "routes/api/auth.ts"),
+  route("api/auth/refresh", "routes/api/auth.refresh.ts"),
+  route("api/auth/logout", "routes/api/auth.logout.ts"),
+  route("api/transactions", "routes/api/transactions.ts"),
+  route("api/categories", "routes/api/categories.ts"),
+  route("api/budgets", "routes/api/budgets.ts"),
+  route("api/user", "routes/api/user.ts"),
+  route("api/user/password", "routes/api/user.password.ts"),
+  route("api/admin/users", "routes/api/admin.users.ts"),
+] satisfies RouteConfig;
