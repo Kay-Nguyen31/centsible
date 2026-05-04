@@ -19,6 +19,9 @@ const iconMap: Record<string, React.ElementType> = {
   "heart-pulse": HeartPulse, "graduation-cap": GraduationCap, gift: Gift,
 };
 
+const monthNamesVi = ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"];
+const monthNamesEn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 function getIcon(iconName: string) {
   return iconMap[iconName] || Coffee;
 }
@@ -26,13 +29,15 @@ function getIcon(iconName: string) {
 export default function Dashboard() {
   const { t, theme, language } = useAppContext();
   const isDark = theme === "dark";
-
+  
+  const today = new Date();
+  const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+  const lastMonth = today.getMonth() === 1 
+    ? `${today.getFullYear() - 1}-12`
+    : `${today.getFullYear()}-${String(today.getMonth()).padStart(2, "0")}`;
   
   const [isLoading, setIsLoading] = useState(true);
   const [user, setUser] = useState<{ name: string; income: number; financialGoal: number } | null>(null);
-
-
-
   const [transactions, setTransactions] = useState<Array<{
     id: string;
     amount: number;
@@ -41,27 +46,43 @@ export default function Dashboard() {
     date: string;
     note: string;
   }>>([]);
-  const [budgets, setBudgets] = useState<Array<{ categoryId: string; amount: number }>>([]);
-
-  const today = new Date();
-  const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
-
+  const [startDate, setStartDate] = useState(() => {
+    const d = new Date(today.getFullYear(), today.getMonth(), 1);
+    return d.toISOString().split("T")[0];
+  });
+  const [endDate, setEndDate] = useState(() => {
+    const d = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    return d.toISOString().split("T")[0];
+  });
+  const [trendData, setTrendData] = useState<Array<{ name: string; income: number; expense: number }>>([]);
+  
   useEffect(() => {
     async function fetchData() {
+      setIsLoading(true);
       try {
-        const [userRes, txRes, budgetRes] = await Promise.all([
+        const query = `startDate=${startDate}&endDate=${endDate}`;
+        const [userRes, txRes, txRes1, txRes2] = await Promise.all([
           apiFetch("/api/user"),
+          apiFetch(`/api/transactions?${query}`),
           apiFetch(`/api/transactions?month=${currentMonth}`),
-          apiFetch(`/api/budgets?month=${currentMonth}`),
+          apiFetch(`/api/transactions?month=${lastMonth}`),
         ]);
 
         const userData = await userRes.json();
         const txData = await txRes.json();
-        const budgetData = await budgetRes.json();
+        const txData1 = await txRes1.json();
+        const txData2 = await txRes2.json();
 
         if (userData.user) setUser(userData.user);
         if (txData.transactions) setTransactions(txData.transactions);
-        if (budgetData.budgets) setBudgets(budgetData.budgets);
+        
+        const monthNames = language === "vi" ? monthNamesVi : monthNamesEn;
+        const getMonthName = (m: string) => monthNames[parseInt(m.slice(-2)) - 1];
+        
+        setTrendData([
+          { name: getMonthName(lastMonth), income: txData2.transactions?.filter((t: any) => t.type === "income").reduce((s: number, t: any) => s + t.amount, 0) || 0, expense: txData2.transactions?.filter((t: any) => t.type === "expense").reduce((s: number, t: any) => s + t.amount, 0) || 0 },
+          { name: getMonthName(currentMonth), income: txData1.transactions?.filter((t: any) => t.type === "income").reduce((s: number, t: any) => s + t.amount, 0) || 0, expense: txData1.transactions?.filter((t: any) => t.type === "expense").reduce((s: number, t: any) => s + t.amount, 0) || 0 },
+        ]);
       } catch (err) {
         console.error("Failed to fetch data:", err);
       } finally {
@@ -70,7 +91,7 @@ export default function Dashboard() {
     }
 
     fetchData();
-  }, [currentMonth]);
+  }, [startDate, endDate, currentMonth, lastMonth, language]);
 
   const totalIncome = transactions.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
   const totalExpense = transactions.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
@@ -89,26 +110,7 @@ export default function Dashboard() {
       .reduce((s, t) => s + t.amount, 0);
     return { name: cat.name, value: val, color: cat.color };
   }).filter((c) => c.value > 0);
-
-  const lastMonths = [
-    `${today.getFullYear()}-${String(today.getMonth()).padStart(2, "0")}`,
-    currentMonth,
-  ];
-
-  const monthNamesVi = ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"];
-  const monthNamesEn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  
-  const trendData = lastMonths.map((m) => {
-    const monthIndex = parseInt(m.slice(-2)) - 1;
-    const monthNames = language === "vi" ? monthNamesVi : monthNamesEn;
-    const tx = transactions.filter((t) => t.date.startsWith(m));
-    return {
-      name: monthNames[monthIndex] || m.slice(-2),
-      income: tx.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0),
-      expense: tx.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0),
-    };
-  });
-
+    
   const topExpenses = [...transactions]
     .filter((t) => t.type === "expense")
     .sort((a, b) => b.amount - a.amount)
@@ -133,7 +135,28 @@ export default function Dashboard() {
     <>
       <Header title={`Hey, ${displayName} 👋`} subtitle={formatDate(today)} />
       <PageContainer>
-        <div className="space-y-5">
+        <div className="space-y-4">
+          <div className="flex gap-2">
+            <input 
+              type="date" 
+              value={startDate} 
+              onChange={(e) => setStartDate(e.target.value)} 
+              className={cn(
+                "flex-1 h-12 px-3 rounded-2xl", 
+                isDark ? "bg-slate-800 text-white" : "bg-white text-slate-900"
+              )} 
+            />
+            <input 
+              type="date" 
+              value={endDate} 
+              onChange={(e) => setEndDate(e.target.value)} 
+              className={cn(
+                "flex-1 h-12 px-3 rounded-2xl", 
+                isDark ? "bg-slate-800 text-white" : "bg-white text-slate-900"
+              )} 
+            />
+          </div>
+          
           <div className="bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-600 rounded-[24px] p-5 text-white shadow-xl">
             <p className="text-emerald-100 text-sm font-medium">{t('Available Balance')}</p>
             <p className="mt-1 text-3xl font-bold">{formatCurrency(balance, language)}</p>
@@ -159,77 +182,70 @@ export default function Dashboard() {
                   <Users className="h-6 w-6" />
                 </div>
                 <div>
-                  <p className={cn("font-bold text-lg", isDark ? "text-white" : "text-slate-900")}>{t('Group Chat')}</p>
-                  <p className={cn("text-xs mt-0.5", isDark ? "text-slate-400" : "text-slate-500")}>Thảo luận tài chính cùng mọi người</p>
+                  <p className={cn("font-semibold", isDark ? "text-white" : "text-slate-900")}>{t('Group Chat')}</p>
+                  <p className={cn("text-sm", isDark ? "text-slate-400" : "text-slate-500")}>{t('Chat with AI about your finances')}</p>
                 </div>
-              </div>
-              <div className={cn("h-8 w-8 rounded-full flex items-center justify-center transition-colors", isDark ? "bg-slate-700 text-slate-300" : "bg-slate-100 text-slate-400")}>
-                <ArrowUpRight className="h-4 w-4" />
               </div>
             </div>
           </Link>
 
-          <div className={cn("rounded-[24px] p-4 border transition-colors", isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-100")}>
-            <p className={cn("font-semibold mb-3", isDark ? "text-slate-200" : "text-slate-800")}>{t('Expenses by Category')}</p>
-            <div className="h-44 -mx-3">
-              <ResponsiveContainer width="100%" height="100%">
+          <div className={cn("rounded-[24px] p-5 border", isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-100")}>
+            <p className={cn("font-semibold mb-4", isDark ? "text-white" : "text-slate-900")}>{t('Spending by Category')}</p>
+            {categoryData.length === 0 ? (
+              <p className={cn("text-center py-8", isDark ? "text-slate-500" : "text-slate-400")}>{t('No expenses this month')}</p>
+            ) : (
+              <ResponsiveContainer width="100%" height={200}>
                 <PieChart>
-                  <Pie data={categoryData} cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3} dataKey="value">
-                    {categoryData.map((entry, i) => <Cell key={i} fill={entry.color} stroke="none" />)}
+                  <Pie data={categoryData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={50} outerRadius={80}>
+                    {categoryData.map((entry, index) => (
+                      <Cell key={entry.name} fill={entry.color || "#8884d8"} />
+                    ))}
                   </Pie>
-                  <Tooltip formatter={(v) => formatCurrency(v as number, language)} contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', border: 'none', borderRadius: '8px', color: isDark ? '#fff' : '#000' }} />
+                  <Tooltip formatter={(value: number) => formatCurrency(value, language)} />
                 </PieChart>
               </ResponsiveContainer>
-            </div>
-            <div className="flex flex-wrap gap-2 justify-center">
-              {categoryData.slice(0, 5).map((c) => (
-                <div key={c.name} className={cn("flex items-center gap-1.5 px-2.5 py-1.5 rounded-full transition-colors", isDark ? "bg-slate-700" : "bg-slate-50")}>
-                  <div className="h-2 w-2 rounded-full" style={{ backgroundColor: c.color }} />
-                  <span className={cn("text-xs", isDark ? "text-slate-300" : "text-slate-600")}>{c.name}</span>
-                </div>
-              ))}
-            </div>
+            )}
           </div>
 
-          <div className={cn("rounded-[24px] p-4 border transition-colors", isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-100")}>
-            <p className={cn("font-semibold mb-3", isDark ? "text-slate-200" : "text-slate-800")}>{t('Month Trend')}</p>
-            <div className="h-36 -mx-2">
-              <ResponsiveContainer width="100%" height="100%">
+          {trendData.length > 0 && (
+            <div className={cn("rounded-[24px] p-5 border", isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-100")}>
+              <p className={cn("font-semibold mb-4", isDark ? "text-white" : "text-slate-900")}>{t('Trend')}</p>
+              <ResponsiveContainer width="100%" height={150}>
                 <LineChart data={trendData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#334155" : "#f1f5f9"} vertical={false} />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#94a3b8' }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: isDark ? '#94a3b8' : '#94a3b8' }} tickFormatter={(v) => language === "vi" ? `${Number(v)/1000000}M` : `${Number(v)/1000000}M`} />
-                  <Tooltip formatter={(v) => formatCurrency(v as number, language)} contentStyle={{ backgroundColor: isDark ? '#1e293b' : '#fff', border: 'none', borderRadius: '8px', color: isDark ? '#fff' : '#000' }} />
-                  <Line type="monotone" dataKey="income" stroke="#22c55e" strokeWidth={2.5} dot={{ r: 4 }} />
-                  <Line type="monotone" dataKey="expense" stroke="#ef4444" strokeWidth={2.5} dot={{ r: 4 }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#374151" : "#e5e7eb"} />
+                  <XAxis dataKey="name" stroke={isDark ? "#9ca3af" : "#6b7280"} fontSize={12} />
+                  <YAxis stroke={isDark ? "#9ca3af" : "#6b7280"} fontSize={12} />
+                  <Tooltip formatter={(value: number) => formatCurrency(value, language)} />
+                  <Line type="monotone" dataKey="income" stroke="#22c55e" strokeWidth={2} />
+                  <Line type="monotone" dataKey="expense" stroke="#ef4444" strokeWidth={2} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
-          </div>
+          )}
 
-          <div>
-            <p className={cn("font-semibold mb-3", isDark ? "text-slate-200" : "text-slate-800")}>{t('Top Expenses')}</p>
-            <div className="space-y-2">
-              {topExpenses.length === 0 ? (
-                <p className={cn("text-center py-8", isDark ? "text-slate-500" : "text-slate-400")}>{t('No expenses yet')}</p>
-              ) : (
-                topExpenses.map((t) => {
-                  const Icon = getIcon(t.category?.icon || "coffee");
+          <div className={cn("rounded-[24px] p-5 border", isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-100")}>
+            <p className={cn("font-semibold mb-4", isDark ? "text-white" : "text-slate-900")}>{t('Top Expenses')}</p>
+            {topExpenses.length === 0 ? (
+              <p className={cn("text-center py-8", isDark ? "text-slate-500" : "text-slate-400")}>{t('No expenses')}</p>
+            ) : (
+              <div className="space-y-3">
+                {topExpenses.map((item) => {
+                  const Icon = getIcon(item.category?.icon || "coffee");
                   return (
-                    <div key={t.id} className={cn("rounded-2xl p-4 border flex items-center gap-3 transition-colors", isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-100")}>
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl" style={{ backgroundColor: `${t.category?.color || '#888'}20` }}>
-                        <Icon className="h-5 w-5" style={{ color: t.category?.color || '#888' }} />
+                    <div key={item.id} className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${item.category?.color}20` }}>
+                        <Icon className="h-5 w-5" style={{ color: item.category?.color }} />
                       </div>
                       <div className="flex-1">
-                        <p className={cn("font-semibold", isDark ? "text-slate-200" : "text-slate-900")}>{t.note}</p>
-                        <p className={cn("text-sm", isDark ? "text-slate-400" : "text-slate-500")}>{t.category?.name}</p>
+                        <p className={cn("font-medium", isDark ? "text-white" : "text-slate-900")}>{item.note || item.category?.name}</p>
+                        <p className={cn("text-sm", isDark ? "text-slate-400" : "text-slate-500")}>{item.category?.name}</p>
                       </div>
-                      <p className={cn("font-bold", isDark ? "text-red-400" : "text-red-600")}>-{formatCurrency(t.amount, language)}</p>
+                      <p className={cn("font-semibold text-red-500")}>-{formatCurrency(item.amount, language)}</p>
                     </div>
                   );
-                })
-              )}
-            </div>
+                })}
+              </div>
+            )}
           </div>
         </div>
       </PageContainer>

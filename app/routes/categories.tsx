@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "~/lib/api";
-import { Coffee, ShoppingBag, Home, Zap, Car, Gamepad2, HeartPulse, GraduationCap, Briefcase, Gift, Edit, Plus, Loader2 } from "lucide-react";
+import { Coffee, ShoppingBag, Home, Zap, Car, Gamepad2, HeartPulse, GraduationCap, Briefcase, Gift, Edit, Plus, Loader2, Trash2 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Header, PageContainer, FAB } from "~/components/AppShell";
 import { cn } from "~/lib/utils";
@@ -169,6 +169,7 @@ export default function Categories() {
                     </div>
                     <div className="flex-1"><p className={cn("font-semibold", isDark ? "text-slate-200" : "text-slate-900")}>{cat.name}</p><p className={cn("text-sm", isDark ? "text-slate-400" : "text-slate-500")}>{cat.type === "fixed" ? t('Fixed') : cat.type === "variable" ? t('Variable') : t('Income')}</p></div>
                     <Button variant="ghost" size="icon" className={cn("rounded-xl", isDark ? "text-slate-400" : "")} onClick={() => openEditModal(cat)}><Edit className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className={cn("rounded-xl text-red-500", isDark ? "text-red-400" : "")} onClick={() => handleDelete(cat._id)}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 );
               })
@@ -188,6 +189,7 @@ export default function Categories() {
                     </div>
                     <div className="flex-1"><p className={cn("font-semibold", isDark ? "text-slate-200" : "text-slate-900")}>{cat.name}</p><p className={cn("text-sm", isDark ? "text-slate-400" : "text-slate-500")}>Fixed</p></div>
                     <Button variant="ghost" size="icon" className={cn("rounded-xl", isDark ? "text-slate-400" : "")} onClick={() => openEditModal(cat)}><Edit className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className={cn("rounded-xl text-red-500", isDark ? "text-red-400" : "")} onClick={() => handleDelete(cat._id)}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 );
               })
@@ -207,6 +209,7 @@ export default function Categories() {
                     </div>
                     <div className="flex-1"><p className={cn("font-semibold", isDark ? "text-slate-200" : "text-slate-900")}>{cat.name}</p><p className={cn("text-sm", isDark ? "text-slate-400" : "text-slate-500")}>Variable</p></div>
                     <Button variant="ghost" size="icon" className={cn("rounded-xl", isDark ? "text-slate-400" : "")} onClick={() => openEditModal(cat)}><Edit className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className={cn("rounded-xl text-red-500", isDark ? "text-red-400" : "")} onClick={() => handleDelete(cat._id)}><Trash2 className="h-4 w-4" /></Button>
                   </div>
                 );
               })

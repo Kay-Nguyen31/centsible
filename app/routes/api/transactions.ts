@@ -15,11 +15,18 @@ export async function loader({ request }: { request: Request }) {
     
     const url = new URL(request.url);
     const month = url.searchParams.get("month");
+    const startDate = url.searchParams.get("startDate");
+    const endDate = url.searchParams.get("endDate");
     
     let query: Record<string, unknown> = { userId: authedUserId };
     
     if (month) {
       query.date = { $regex: `^${month}` };
+    } else if (startDate || endDate) {
+      const dateFilter: Record<string, unknown> = {};
+      if (startDate) dateFilter.$gte = startDate;
+      if (endDate) dateFilter.$lte = endDate;
+      query.date = dateFilter;
     }
     
     const transactions = await Transaction.find(query)

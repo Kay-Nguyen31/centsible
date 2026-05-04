@@ -97,5 +97,9 @@
   "Password change failed": "Đổi mật khẩu thất bại",
   "No income categories": "Chưa có danh mục thu nhập nào",
   "No fixed expense categories": "Chưa có danh mục chi tiêu cố định",
-  "No variable expense categories": "Chưa có danh mục chi tiêu thay đổi"
+  "No variable expense categories": "Chưa có danh mục chi tiêu thay đổi",
+  "From": "Từ",
+  "To": "Đến",
+  "Clear": "Xóa",
+  "Date": "Ngày"
 }

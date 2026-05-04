@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { apiFetch } from "~/lib/api";
-import { Search, ChevronDown, ChevronUp, Coffee, ShoppingBag, Home, Zap, Car, Gamepad2, HeartPulse, GraduationCap, Briefcase, Gift, DollarSign, Trash2, Edit, Loader2 } from "lucide-react";
+import { Search, ChevronDown, ChevronUp, Coffee, ShoppingBag, Home, Zap, Car, Gamepad2, HeartPulse, GraduationCap, Briefcase, Gift, DollarSign, Trash2, Edit, Loader2, Calendar } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Header, PageContainer, FAB } from "~/components/AppShell";
 import { formatCurrency, formatDate, cn } from "~/lib/utils";
@@ -27,6 +27,9 @@ export default function Transactions() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<"all" | "income" | "expense">("all");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [showDateFilter, setShowDateFilter] = useState(false);
   const [transactions, setTransactions] = useState<Array<{
     _id: string;
     amount: number;
@@ -48,11 +51,28 @@ export default function Transactions() {
   const today = new Date();
   const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 
+  function buildQueryParams() {
+    const params = new URLSearchParams();
+    if (startDate && endDate) {
+      params.set("startDate", startDate);
+      params.set("endDate", endDate);
+    } else if (startDate) {
+      params.set("startDate", startDate);
+    } else if (endDate) {
+      params.set("endDate", endDate);
+    } else if (currentMonth) {
+      params.set("month", currentMonth);
+    }
+    return params.toString();
+  }
+
   useEffect(() => {
     async function fetchData() {
+      setIsLoading(true);
       try {
+        const query = buildQueryParams();
         const [txRes, catRes] = await Promise.all([
-          apiFetch(`/api/transactions?month=${currentMonth}`),
+          apiFetch(`/api/transactions?${query}`),
           apiFetch("/api/categories"),
         ]);
         const txData = await txRes.json();
@@ -66,7 +86,7 @@ export default function Transactions() {
       }
     }
     fetchData();
-  }, [currentMonth]);
+  }, [startDate, endDate]);
 
   const filteredTransactions = transactions
     .filter((t) => (filterType === "all" || t.type === filterType) && (!search || t.note?.toLowerCase().includes(search.toLowerCase())))
@@ -185,7 +205,26 @@ export default function Transactions() {
                 {type === "all" ? t('All') : type === "income" ? t('Income') : t('Expense')}
               </button>
             ))}
+            <button onClick={() => setShowDateFilter(!showDateFilter)} className={cn("flex-shrink-0 h-10 px-4 rounded-full font-medium text-sm transition-colors border", isDark ? "bg-slate-800 text-slate-300 border-slate-700" : "bg-white text-slate-600 border-slate-200")}>
+              <Calendar className="h-4 w-4 inline mr-1" />
+              {startDate || endDate ? t('Filtered') : t('Date')}
+            </button>
           </div>
+          {showDateFilter && (
+            <div className={cn("flex gap-2 p-3 rounded-2xl border", isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200")}>
+              <div className="flex-1">
+                <label className={cn("text-xs block mb-1", isDark ? "text-slate-400" : "text-slate-500")}>{t('From')}</label>
+                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={cn("w-full h-10 px-3 rounded-xl text-sm", isDark ? "bg-slate-700 text-white" : "bg-slate-50 text-slate-900")} />
+              </div>
+              <div className="flex-1">
+                <label className={cn("text-xs block mb-1", isDark ? "text-slate-400" : "text-slate-500")}>{t('To')}</label>
+                <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={cn("w-full h-10 px-3 rounded-xl text-sm", isDark ? "bg-slate-700 text-white" : "bg-slate-50 text-slate-900")} />
+              </div>
+              <div className="flex items-end">
+                <button onClick={() => { setStartDate(""); setEndDate(""); setShowDateFilter(false); }} className={cn("h-10 px-3 rounded-xl text-sm", isDark ? "text-slate-400" : "text-slate-500")}>{t('Clear')}</button>
+              </div>
+            </div>
+          )}
           <div className="space-y-1">
             {Object.keys(groupedByDate).length === 0 ? (
               <p className={cn("text-center py-8", isDark ? "text-slate-500" : "text-slate-400")}>{t('No transactions yet')}</p>
