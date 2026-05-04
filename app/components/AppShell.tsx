@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router";
-import { LayoutDashboard, Receipt, PiggyBank, PieChart, User, Plus, Bot, ArrowLeft, Users } from "lucide-react";
+import { LayoutDashboard, Receipt, PiggyBank, PieChart, User, Plus, Bot, ArrowLeft, Users, FolderOpen } from "lucide-react";
 import { cn } from "~/lib/utils";
 import { useState, useEffect } from "react";
 import { SplashScreen } from "~/components/SplashScreen";
@@ -9,6 +9,7 @@ const navItems = [
   { href: "/", label: "Home", icon: LayoutDashboard },
   { href: "/transactions", label: "Transactions", icon: Receipt },
   { href: "/budget", label: "Budget", icon: PiggyBank },
+  { href: "/categories", label: "Categories", icon: FolderOpen },
   { href: "/group-chat", label: "Group Chat", icon: Users },
   { href: "/chat", label: "Centsible", icon: Bot },
 ];
